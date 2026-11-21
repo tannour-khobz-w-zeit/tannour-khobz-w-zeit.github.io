@@ -255,7 +255,7 @@
             margin: 15px 0;
         }
 
-        /* نافذة النجاح وحاسبة الوقت التنازلي */
+        /* نافذة النجاح */
         .success-overlay {
             position: fixed;
             top: 0;
@@ -321,20 +321,19 @@
             margin-bottom: 15px;
         }
 
-        .timer-box {
-            background: rgba(212, 175, 55, 0.08);
-            border: 1px solid rgba(212, 175, 55, 0.4);
+        .status-badge-box {
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.45);
             border-radius: 10px;
-            padding: 12px;
+            padding: 14px;
             margin-bottom: 20px;
         }
 
-        .timer-box span {
+        .status-badge-box span {
             display: block;
             color: #d4af37;
-            font-size: 18px;
+            font-size: 17px;
             font-weight: 900;
-            margin-top: 4px;
         }
 
         .success-modal-btn {
@@ -379,6 +378,22 @@
             opacity: 1;
             pointer-events: auto;
         }
+
+        footer {
+            width: 100%;
+            text-align: center;
+            padding: 25px 15px;
+            background: #090909;
+            color: #888;
+            font-size: 13px;
+            border-top: 1px solid #1a1a1a;
+            margin-top: 40px;
+        }
+
+        footer p {
+            margin: 0 auto;
+            text-align: center;
+        }
     </style>
 </head>
 
@@ -386,16 +401,15 @@
 
     <div id="toastAlert" class="toast-notification">تمت العملية بنجاح!</div>
 
-    <!-- نافذة النجاح مع حاسبة الوقت التنازلي -->
+    <!-- نافذة النجاح -->
     <div id="successOverlay" class="success-overlay">
         <div class="success-modal">
-            <div class="success-icon">✨🥖</div>
-            <h3>تم إرسال طلبك بنجاح للواتساب!</h3>
-            <p>جاري تحضير طلبك طازجاً على جمر التنور خصيصاً لك.</p>
-            
-            <div class="timer-box">
-                <small style="color: #aaa; font-weight: 700;">⏱️ الوقت التقديري لتجهيز الطلب:</small>
-                <span id="countdownTimer">15:00 دقيقة</span>
+            <div class="success-icon">🔥🥖</div>
+            <h3>تم إرسال طلبك عبر الواتساب!</h3>
+            <p>يعطيك العافية، طلبك وصلنا وسنبدأ بتجهيزه بكل عناية❤️.</p>
+
+            <div class="status-badge-box">
+                <span>طلبك عم يتجهز هلق </span>
             </div>
 
             <button type="button" class="success-modal-btn" onclick="closeSuccessModal()">حسناً، متابعة</button>
@@ -442,15 +456,15 @@
                 <div class="cart-total">
                     💰 المجموع الكلي: <span id="cartTotalPrice">0</span> ل.س
                 </div>
-                
+
                 <form class="action-form" onsubmit="sendCartToWhatsApp(event)">
                     <div class="form-group" id="groupName">
                         <label>👤 الاسم الكامل</label>
-                        <input type="text" id="clientName" placeholder="أدخل اسمك الكريم" required oninput="saveClientInfo()">
+                        <input type="text" id="clientName" placeholder="أدخل اسمك الكريم" required>
                     </div>
                     <div class="form-group" id="groupPhone">
                         <label>📱 رقم الهاتف</label>
-                        <input type="text" id="clientPhone" placeholder="رقم الهاتف للتواصل" required oninput="saveClientInfo()">
+                        <input type="text" id="clientPhone" placeholder="رقم الهاتف للتواصل" required>
                     </div>
 
                     <div class="form-group">
@@ -500,6 +514,7 @@
         const restaurantPhone = "963992428473";
         let cart = [];
         let selectedOrderTypeVal = "توصيل إلى المنزل";
+        let waitingForReturnFromWhatsApp = false;
 
         window.onscroll = function() {
             let btn = document.getElementById('scrollTopBtn');
@@ -514,29 +529,31 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // حفظ بيانات الزبون تلقائياً بذاكرة المتصفح (Auto-fill)
-        function saveClientInfo() {
-            let name = document.getElementById('clientName').value;
-            let phone = document.getElementById('clientPhone').value;
-            localStorage.setItem('clientName', name);
-            localStorage.setItem('clientPhone', phone);
-        }
-
         window.onload = function() {
             let savedCart = localStorage.getItem('restaurantCart');
             if (savedCart) {
                 cart = JSON.parse(savedCart);
             }
             updateCartUI();
-
-            // استرجاع معلومات الزبون المحفوظة مسبقاً تلقائياً
-            if (localStorage.getItem('clientName')) {
-                document.getElementById('clientName').value = localStorage.getItem('clientName');
-            }
-            if (localStorage.getItem('clientPhone')) {
-                document.getElementById('clientPhone').value = localStorage.getItem('clientPhone');
-            }
         };
+
+        function showPreparingModal() {
+            if (!waitingForReturnFromWhatsApp) return;
+            waitingForReturnFromWhatsApp = false;
+            document.getElementById('successOverlay').classList.add('active');
+        }
+
+        window.addEventListener('focus', function() {
+            if (waitingForReturnFromWhatsApp) {
+                setTimeout(showPreparingModal, 250);
+            }
+        });
+
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && waitingForReturnFromWhatsApp) {
+                setTimeout(showPreparingModal, 250);
+            }
+        });
 
         function selectOrderType(val, cardEl) {
             selectedOrderTypeVal = val;
@@ -568,27 +585,8 @@
             }, 2500);
         }
 
-        // عداد تنازلي وقت التحضير (Live Prep Timer)
-        function startPrepCountdown(durationMinutes) {
-            let timerEl = document.getElementById('countdownTimer');
-            let totalSeconds = durationMinutes * 60;
-
-            let interval = setInterval(() => {
-                let minutes = Math.floor(totalSeconds / 60);
-                let seconds = totalSeconds % 60;
-
-                timerEl.innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds} دقيقة`;
-
-                if (totalSeconds <= 0) {
-                    clearInterval(interval);
-                    timerEl.innerText = "جاهز للتسليم / التوصيل الآن! 🔥";
-                } else {
-                    totalSeconds--;
-                }
-            }, 1000);
-        }
-
         function closeSuccessModal() {
+            waitingForReturnFromWhatsApp = false;
             document.getElementById('successOverlay').classList.remove('active');
         }
 
@@ -703,7 +701,7 @@
             }
 
             let generalNote = document.getElementById('generalOrderNote').value.trim();
-            
+
             let message = `🛎️ *طلب جديد - تنور خبز وزيت* 🥖\n` +
                           `─────────────────────\n` +
                           `👤 *الاسم:* ${name}\n` +
@@ -730,14 +728,19 @@
                        `💰 *المجموع الكلي: ${total.toLocaleString()} ل.س*`;
 
             let url = `https://wa.me/${restaurantPhone}?text=` + encodeURIComponent(message);
-            
-            // إظهار نافذة النجاح وبدء عداد التحضير (15 دقيقة)
-            document.getElementById('successOverlay').classList.add('active');
-            startPrepCountdown(15);
 
+            waitingForReturnFromWhatsApp = true;
+            window.open(url, '_blank');
+
+            // تفريغ السلة بعد الإرسال لكي يبدأ طلب جديد نظيف لاحقاً
             setTimeout(() => {
-                window.open(url, '_blank');
-            }, 600);
+                cart = [];
+                localStorage.removeItem('restaurantCart');
+                updateCartUI();
+                if (waitingForReturnFromWhatsApp && document.hasFocus()) {
+                    showPreparingModal();
+                }
+            }, 1500);
         }
     </script>
 </body>
