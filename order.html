@@ -290,51 +290,6 @@
             color: #0d0d0d;
         }
 
-        /* بطاقة متابعة جاهزية الطلب للزبون */
-        .ready-notify-panel {
-            background: linear-gradient(160deg, #171717 0%, #101010 100%);
-            border: 1px solid rgba(212, 175, 55, 0.45);
-            border-radius: 12px;
-            padding: 18px;
-            margin-top: 22px;
-            display: none;
-        }
-
-        .ready-notify-panel.active {
-            display: block;
-        }
-
-        .ready-notify-panel h3 {
-            color: #d4af37;
-            font-size: 17px;
-            font-weight: 900;
-            margin-bottom: 6px;
-        }
-
-        .ready-notify-panel p {
-            color: #bbb;
-            font-size: 13px;
-            margin-bottom: 12px;
-        }
-
-        .ready-notify-btn {
-            width: 100%;
-            background: #d4af37;
-            color: #0d0d0d;
-            border: none;
-            padding: 11px 16px;
-            border-radius: 8px;
-            font-family: 'Cairo', sans-serif;
-            font-size: 14px;
-            font-weight: 900;
-            cursor: pointer;
-            transition: background 0.25s ease;
-        }
-
-        .ready-notify-btn:hover {
-            background: #e6c547;
-        }
-
         .clear-cart-btn {
             background: rgba(220, 38, 38, 0.1);
             color: #ff6b6b;
@@ -610,27 +565,20 @@
                 </form>
             </div>
 
-            <!-- لوحة إشعار جاهزية الطلب للزبون -->
-            <div id="readyNotifyPanel" class="ready-notify-panel">
-                <h3>✅ إشعار جاهزية الطلب للزبون</h3>
-                <p id="readyOrderSummary">تم إرسال الطلب. بس تخلص تجهيزه، اضغط الزر تحت ليبعت للزبون إنو صار جاهز.</p>
-                <button type="button" class="ready-notify-btn" onclick="notifyCustomerOrderReady()">إبلاغ الزبون عبر الواتساب: الطلب جاهز 🔥</button>
-            </div>
-
             <!-- صندوق الشكاوى والملاحظات -->
             <div class="complaint-box">
                 <h3>📩 صندوق الشكاوى والملاحظات</h3>
                 <p>إذا كان لديك أي شكوى أو ملاحظة على فطيرة أو خدمة معينة، اكتبها هنا وسنصلّحها فوراً.</p>
 
                 <form onsubmit="sendComplaintToWhatsApp(event)">
-                    <div class="form-group">
+                    <!-- <div class="form-group">
                         <label>👤 الاسم أو رقم الهاتف (اختياري)</label>
                         <input type="text" id="complaintContact" placeholder="مثال: أبو محمد - 099... أو اتركه فارغاً">
-                    </div>
+                    </div> -->
 
                     <div class="form-group">
                         <label>✍️ تفاصيل الشكوى أو الملاحظة</label>
-                        <textarea id="complaintText" placeholder="اكتب هنا شو صار أو شو الملاحظة على الفطيرة أو الطلب..." required></textarea>
+                        <textarea id="complaintText" placeholder="اكتب هنا ملاحظتك على الطلب..." required></textarea>
                     </div>
 
                     <button type="submit" class="complaint-btn">إرسال الشكوى عبر الواتساب 📩</button>
@@ -648,7 +596,6 @@
         let cart = [];
         let selectedOrderTypeVal = "توصيل إلى المنزل";
         let waitingForReturnFromWhatsApp = false;
-        let lastSentOrder = null;
 
         window.onscroll = function() {
             let btn = document.getElementById('scrollTopBtn');
@@ -722,40 +669,6 @@
         function closeSuccessModal() {
             waitingForReturnFromWhatsApp = false;
             document.getElementById('successOverlay').classList.remove('active');
-        }
-
-        function formatWhatsAppPhone(rawPhone) {
-            let digits = (rawPhone || "").replace(/\D+/g, "");
-            if (!digits) return "";
-            if (digits.startsWith("00")) digits = digits.slice(2);
-            if (digits.startsWith("09") && digits.length === 10) {
-                digits = "963" + digits.slice(1);
-            }
-            return digits;
-        }
-
-        function notifyCustomerOrderReady() {
-            if (!lastSentOrder) {
-                showToast('لا يوجد طلب مرسل حالياً لإبلاغ الزبون عنه! ⚠️');
-                return;
-            }
-
-            let customerWaPhone = formatWhatsAppPhone(lastSentOrder.phone);
-            if (!customerWaPhone) {
-                showToast('رقم هاتف الزبون غير واضح لإرسال رسالة واتساب! ⚠️');
-                return;
-            }
-
-            let readyMsg = `🥖 *تنور خبز وزيت* 🔥\n` +
-                           `مرحباً *${lastSentOrder.name}*،\n` +
-                           `طلبك صار جاهز هلق! ✅\n` +
-                           `🛵 *طريقة الاستلام:* ${lastSentOrder.orderType}\n` +
-                           `💰 *المجموع:* ${lastSentOrder.total.toLocaleString()} ل.س\n` +
-                           `يعطيك العافية وبانتظارك ❤️`;
-
-            let customerUrl = `https://wa.me/${customerWaPhone}?text=` + encodeURIComponent(readyMsg);
-            window.open(customerUrl, '_blank');
-            showToast('تم فتح الواتساب لإبلاغ الزبون بجاهزية الطلب ✅');
         }
 
         function updateCartUI() {
@@ -924,27 +837,12 @@
             message += `─────────────────────\n` +
                        `💰 *المجموع الكلي: ${total.toLocaleString()} ل.س*`;
 
-            lastSentOrder = {
-                name: name,
-                phone: phone,
-                orderType: selectedOrderTypeVal,
-                total: total
-            };
-
-            let summaryEl = document.getElementById('readyOrderSummary');
-            if (summaryEl) {
-                summaryEl.innerText = `طلب الزبون (${name} - ${phone}) بمجموع ${total.toLocaleString()} ل.س. بس يخلص التجهيز، اضغط الزر تحت لإبلاغه.`;
-            }
-            let readyPanel = document.getElementById('readyNotifyPanel');
-            if (readyPanel) {
-                readyPanel.classList.add('active');
-            }
-
             let url = `https://wa.me/${restaurantPhone}?text=` + encodeURIComponent(message);
 
             waitingForReturnFromWhatsApp = true;
             window.open(url, '_blank');
 
+            // تفريغ السلة بعد الإرسال لكي يبدأ طلب جديد نظيف لاحقاً
             setTimeout(() => {
                 cart = [];
                 localStorage.removeItem('restaurantCart');
